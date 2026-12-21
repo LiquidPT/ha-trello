@@ -6,12 +6,22 @@ from datetime import timedelta
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+from homeassistant.util import dt as dt_util
 from trello import Board as TrelloBoard
+from trello import Card as TrelloCard
 from trello import List as TrelloList
 from trello import TrelloClient
 from trello.batch.board import Board as BatchBoard
 
-from .const import LOGGER, Board, List
+from .const import LOGGER, Board, Card, List
+
+
+class _GetListsWithCovers(BatchBoard.GetLists):
+    """Fetch Trello lists with cover image previews for their cards."""
+
+    def path(self) -> str:
+        """Include image preview data for card covers."""
+        return f"{super().path()}&card_attachments=cover"
 
 
 class TrelloDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Board]]):
@@ -36,8 +46,22 @@ class TrelloDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Board]]):
         """Fetch data for all sensors as a batch."""
         batch_requests = []
         for board_id in self.board_ids:
-            batch_requests.append(BatchBoard.GetBoard(board_id, ['name']))
-            batch_requests.append(BatchBoard.GetLists(board_id, ['name'], 'open', ['idCard']))
+            batch_requests.append(BatchBoard.GetBoard(board_id, ["name"]))
+            batch_requests.append(
+                _GetListsWithCovers(
+                    board_id,
+                    ["name"],
+                    "open",
+                    [
+                        "id",
+                        "name",
+                        "desc",
+                        "due",
+                        "dueComplete",
+                        "labels",
+                    ],
+                )
+            )
         LOGGER.debug("Fetching boards lists")
         batch_responses = self.client.fetch_batch(batch_requests)
 
@@ -61,9 +85,9 @@ def _get_boards(batch_response: list[dict], board_ids: list[str]) -> dict[str, B
             board_id_boards[board.id] = _get_board(board, lists)
         else:
             LOGGER.error(
-                "Unable to fetch lists for board with ID '%s'. Response was: %s)",
+                "Unable to fetch lists for board with ID '%s': %s",
                 board_ids[i],
-                board_response.payload.message,
+                (board_response if not board_response.success else list_response).payload.message,
             )
             board_id_boards[board_ids[i]] = Board(board_ids[i], "", {})
             continue
@@ -76,7 +100,43 @@ def _get_board(board: TrelloBoard, lists: list[TrelloList]) -> Board:
         board.id,
         board.name,
         {
-            list_.id: List(list_.id, list_.name, len(list_.cards))
+            list_.id: List(
+                list_.id,
+                list_.name,
+                len(list_.cards),
+                [
+                    Card(
+                        card.id,
+                        card.name,
+                        card.desc,
+                        dt_util.parse_datetime(card.due) if card.due else None,
+                        bool(card.is_due_complete),
+                        _get_cover_image_url(card),
+                        [label.name for label in card.labels],
+                    )
+                    for card in list_.cards
+                ],
+            )
             for list_ in lists
         },
+    )
+
+
+def _get_cover_image_url(card: TrelloCard) -> str | None:
+    """Return the URL of the attachment used as the card cover, if any."""
+    card_data = card._json_obj
+    cover = card_data.get("cover") or {}
+    scaled_images = cover.get("scaled") or []
+    if scaled_images:
+        image = max(scaled_images, key=lambda item: item.get("width", 0))
+        return image.get("url")
+
+    attachment_id = cover.get("idAttachment")
+    return next(
+        (
+            attachment["url"]
+            for attachment in card_data.get("attachments", [])
+            if attachment.get("id") == attachment_id and attachment.get("url")
+        ),
+        None,
     )
