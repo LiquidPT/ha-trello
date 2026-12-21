@@ -16,7 +16,26 @@
             "name": "First task",
             "desc": "Task details",
             "due": "2026-03-05T12:00:00.000Z",
-            "dueComplete": false
+            "dueComplete": false,
+            "cover": {
+              "idAttachment": "image-attachment",
+              "scaled": [
+                {
+                  "url": "https://example.com/card-cover.jpg",
+                  "width": 320
+                }
+              ]
+            },
+            "attachments": [
+              {
+                "id": "image-attachment",
+                "url": "https://example.com/card-cover.jpg"
+              }
+            ],
+            "labels": [
+              {"id": "label-red", "name": "Urgent", "color": "red"},
+              {"id": "label-blue", "name": "Design", "color": "blue"}
+            ]
           },
           {
             "id": "a48b45008848cc7998b4f3e0",

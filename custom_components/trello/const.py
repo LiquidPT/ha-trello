@@ -43,3 +43,5 @@ class Card:
     description: str
     due: datetime | None
     completed: bool
+    image_url: str | None
+    labels: list[str]

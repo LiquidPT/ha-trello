@@ -8,11 +8,20 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 from trello import Board as TrelloBoard
+from trello import Card as TrelloCard
 from trello import List as TrelloList
 from trello import TrelloClient
 from trello.batch.board import Board as BatchBoard
 
 from .const import LOGGER, Board, Card, List
+
+
+class _GetListsWithCovers(BatchBoard.GetLists):
+    """Fetch Trello lists with cover image previews for their cards."""
+
+    def path(self) -> str:
+        """Include image preview data for card covers."""
+        return f"{super().path()}&card_attachments=cover"
 
 
 class TrelloDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Board]]):
@@ -39,8 +48,18 @@ class TrelloDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Board]]):
         for board_id in self.board_ids:
             batch_requests.append(BatchBoard.GetBoard(board_id, ["name"]))
             batch_requests.append(
-                BatchBoard.GetLists(
-                    board_id, ["name"], "open", ["id", "name", "desc", "due", "dueComplete"]
+                _GetListsWithCovers(
+                    board_id,
+                    ["name"],
+                    "open",
+                    [
+                        "id",
+                        "name",
+                        "desc",
+                        "due",
+                        "dueComplete",
+                        "labels",
+                    ],
                 )
             )
         LOGGER.debug("Fetching boards lists")
@@ -92,10 +111,32 @@ def _get_board(board: TrelloBoard, lists: list[TrelloList]) -> Board:
                         card.desc,
                         dt_util.parse_datetime(card.due) if card.due else None,
                         bool(card.is_due_complete),
+                        _get_cover_image_url(card),
+                        [label.name for label in card.labels],
                     )
                     for card in list_.cards
                 ],
             )
             for list_ in lists
         },
+    )
+
+
+def _get_cover_image_url(card: TrelloCard) -> str | None:
+    """Return the URL of the attachment used as the card cover, if any."""
+    card_data = card._json_obj
+    cover = card_data.get("cover") or {}
+    scaled_images = cover.get("scaled") or []
+    if scaled_images:
+        image = max(scaled_images, key=lambda item: item.get("width", 0))
+        return image.get("url")
+
+    attachment_id = cover.get("idAttachment")
+    return next(
+        (
+            attachment["url"]
+            for attachment in card_data.get("attachments", [])
+            if attachment.get("id") == attachment_id and attachment.get("url")
+        ),
+        None,
     )

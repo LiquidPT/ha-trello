@@ -19,8 +19,14 @@ async def test_batch_requests_card_fields(hass: HomeAssistant) -> None:
     requests = client.fetch_batch.call_args.args[0]
     query = parse_qs(urlsplit(requests[1].path()).query)
     assert query["cards"] == ["open"]
+    assert query["card_attachments"] == ["cover"]
     assert set(query["card_fields"][0].split(",")) == {
-        "id", "name", "desc", "due", "dueComplete"
+        "id",
+        "name",
+        "desc",
+        "due",
+        "dueComplete",
+        "labels",
     }
 
 
@@ -45,7 +51,11 @@ async def test_todo_items(hass: HomeAssistant, setup_integration: ComponentSetup
         {
             "uid": "e091455385887f18fee685ab",
             "summary": "First task",
-            "description": "Task details",
+            "description": (
+                "Task details\n\nTrello metadata:\n"
+                "Image: https://example.com/card-cover.jpg\n"
+                "Labels: Urgent, Design"
+            ),
             "due": "2026-03-05T12:00:00+00:00",
             "status": TodoItemStatus.NEEDS_ACTION,
         },

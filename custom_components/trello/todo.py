@@ -8,7 +8,7 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN, Board, List
+from .const import DOMAIN, Board, Card, List
 from .coordinator import TrelloDataUpdateCoordinator
 
 
@@ -74,7 +74,7 @@ class TrelloTodoList(CoordinatorEntity[TrelloDataUpdateCoordinator], TodoListEnt
             TodoItem(
                 uid=card.id,
                 summary=card.name,
-                description=card.description,
+                description=_format_card_description(card),
                 due=card.due,
                 status=(
                     TodoItemStatus.COMPLETED
@@ -91,3 +91,23 @@ class TrelloTodoList(CoordinatorEntity[TrelloDataUpdateCoordinator], TodoListEnt
         if self.available:
             self._attr_name = self.coordinator.data[self.board_id].lists[self.list_id].name
         super()._handle_coordinator_update()
+
+
+def _format_card_description(card: Card) -> str:
+    """Include Trello image and labels in a structured description section."""
+    metadata = []
+    if card.image_url:
+        metadata.append(f"Image: {card.image_url}")
+    if card.labels:
+        metadata.append(f"Labels: {', '.join(card.labels)}")
+    if not metadata:
+        return card.description
+
+    return "\n\n".join(
+        part
+        for part in (
+            card.description,
+            "Trello metadata:\n" + "\n".join(metadata),
+        )
+        if part
+    )
