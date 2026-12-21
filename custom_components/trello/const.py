@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 import logging
 from typing import Final
 
@@ -30,3 +31,15 @@ class List:
     id: str
     name: str
     card_count: int
+    cards: list[Card]
+
+
+@dataclass
+class Card:
+    """A Trello card."""
+
+    id: str
+    name: str
+    description: str
+    due: datetime | None
+    completed: bool

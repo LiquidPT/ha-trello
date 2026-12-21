@@ -5,6 +5,9 @@ Trello integration for Home Assistant.
 
 ## Features
 - Sensors to track the number of cards in the lists on any Trello board.
+- A read-only Home Assistant to-do list for each open Trello list on the selected boards.
+  Cards appear as items with their description and due date; Trello's due-date
+  completion flag determines the item status. Updates are polled every minute.
 
 ### Planned features
 - Services for creating, updating, and deleting cards, lists, and boards.

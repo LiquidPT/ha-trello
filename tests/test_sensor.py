@@ -1,12 +1,10 @@
 """Test the trello config flow."""
-from datetime import timedelta
 from unittest.mock import patch
 
 from custom_components.trello.sensor import SensorStateClass
+from custom_components.trello.const import DOMAIN
 from homeassistant.core import HomeAssistant
-from homeassistant.util import dt as dt_util
 
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
 from .conftest import ComponentSetup, mock_fetch_json
 
 
@@ -16,7 +14,7 @@ async def test_sensor_setup_entry(
     """Test sensors are set up and updated as expected."""
     await setup_integration()
 
-    all_states = hass.states.async_all()
+    all_states = hass.states.async_all("sensor")
     all_devices = hass.data["device_registry"].devices.data.values()
 
     assert len(all_states) == 3
@@ -56,8 +54,8 @@ async def test_sensor_setup_entry(
         "custom_components.trello.TrelloClient.fetch_json",
         return_value=mock_fetch_json(path="update_batch_with_error.json"),
     ):
-        future = dt_util.utcnow() + timedelta(seconds=60)
-        async_fire_time_changed(hass, future)
+        coordinator = next(iter(hass.data[DOMAIN].values()))
+        await coordinator.async_refresh()
         await hass.async_block_till_done()
 
     ideas_planned = hass.states.get("sensor.ideas_planned")
