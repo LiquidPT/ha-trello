@@ -5,6 +5,10 @@ Trello integration for Home Assistant.
 
 ## Features
 - Sensors to track the number of cards in the lists on any Trello board.
+- Each list sensor has a `cards` attribute (an empty list when there are no cards).
+  Each card includes `title`, `cover_image` (a URL when Trello provides one), `labels`
+  (names and colors), and the `start`, `due`, and `last_activity` dates as ISO 8601 strings.
+  Unset dates and missing cover URLs are `null`. Private cover URLs may require Trello access.
 
 ### Planned features
 - Services for creating, updating, and deleting cards, lists, and boards.

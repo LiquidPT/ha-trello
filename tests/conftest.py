@@ -26,9 +26,9 @@ CONF_USER_EMAIL = "user_email"
 CONF_BOARD_IDS = "board_ids"
 
 
-def mock_fetch_json(path="batch.json"):
-    """Mock response from Trello client."""
-    return json.loads(load_fixture(path))
+def load_boards():
+    """Load the Trello board responses."""
+    return json.loads(load_fixture("boards.json"))
 
 
 @pytest.fixture(name="setup_integration")
@@ -41,7 +41,7 @@ async def mock_setup_integration(
     async def func() -> None:
         with patch(
             "custom_components.trello.TrelloClient.fetch_json",
-            return_value=mock_fetch_json("batch.json"),
+            side_effect=load_boards(),
         ):
             assert await async_setup_component(hass, DOMAIN, {})
             await hass.async_block_till_done()

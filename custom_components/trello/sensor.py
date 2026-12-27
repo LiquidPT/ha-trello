@@ -8,7 +8,7 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN, Board, List
+from .const import DOMAIN, Board, Card, List
 from .coordinator import TrelloDataUpdateCoordinator
 
 
@@ -50,7 +50,13 @@ class TrelloSensor(CoordinatorEntity[TrelloDataUpdateCoordinator], SensorEntity)
     @property
     def native_value(self) -> int | None:
         """Return the card count of the sensor's list."""
-        return self.coordinator.data[self.board.id].lists[self.list_id].card_count
+        return len(self.coordinator.data[self.board.id].lists[self.list_id].cards)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, list[Card]] | None:
+        """Return the cards in the sensor's list."""
+        list_ = self.coordinator.data[self.board.id].lists.get(self.list_id)
+        return {"cards": list_.cards} if list_ is not None else None
 
     @callback
     def _handle_coordinator_update(self) -> None:
