@@ -1,0 +1,64 @@
+[
+  {
+    "id": "3a634d47a4cb1e9a9886a2e3",
+    "name": "Goals",
+    "lists": [
+      {"id": "c46d44769cdac5020be265db", "name": "To Do"},
+      {"id": "07414c5aa9758dcb06022a73", "name": "Done"}
+    ],
+    "cards": [
+      {
+        "idList": "c46d44769cdac5020be265db",
+        "name": "Plan the garden",
+        "cover": {
+          "scaled": [
+            {"width": 320, "url": "https://example.com/garden-small.png"},
+            {"width": 960, "url": "https://example.com/garden.png"}
+          ]
+        },
+        "labels": [
+          {"name": "Home", "color": "green"},
+          {"name": "Weekend", "color": null}
+        ],
+        "start": "2025-08-01T09:00:00.000Z",
+        "due": "2025-08-10T17:00:00.000Z",
+        "dateLastActivity": "2025-08-02T12:34:56.000Z"
+      },
+      {
+        "idList": "c46d44769cdac5020be265db",
+        "name": "Buy seeds",
+        "cover": null,
+        "labels": [],
+        "start": null,
+        "due": null,
+        "dateLastActivity": null
+      },
+      {
+        "idList": "archived-list",
+        "name": "Not in an open list"
+      }
+    ]
+  },
+  {
+    "id": "bea542e091bc1bfe5e780c8f",
+    "name": "Ideas",
+    "lists": [{"id": "d40f454db7b6e3ea4892c9be", "name": "Planned"}],
+    "cards": [
+      {
+        "idList": "d40f454db7b6e3ea4892c9be",
+        "name": "Build a planter",
+        "cover": {"url": "https://example.com/planter.png"},
+        "labels": [],
+        "start": null,
+        "due": null,
+        "dateLastActivity": "2025-08-02T12:34:56.000Z"
+      }
+    ]
+  },
+  {
+    "id": "0c6646739c3a12b1bf3dfd3a",
+    "name": "Empty board",
+    "lists": [],
+    "cards": []
+  }
+]

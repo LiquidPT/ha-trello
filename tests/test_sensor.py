@@ -1,13 +1,15 @@
-"""Test the trello config flow."""
+"""Test the Trello list sensors."""
 from datetime import timedelta
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+
+from trello import ResourceUnavailable
 
 from custom_components.trello.sensor import SensorStateClass
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
-from .conftest import ComponentSetup, mock_fetch_json
+from .conftest import ComponentSetup, load_boards
 
 
 async def test_sensor_setup_entry(
@@ -40,6 +42,31 @@ async def test_sensor_setup_entry(
     assert goals_to_do.state == "2"
     assert goals_done.state == "0"
 
+    garden_card = {
+        "title": "Plan the garden",
+        "cover_image": "https://example.com/garden.png",
+        "labels": [
+            {"name": "Home", "color": "green"},
+            {"name": "Weekend", "color": None},
+        ],
+        "start": "2025-08-01T09:00:00.000Z",
+        "due": "2025-08-10T17:00:00.000Z",
+        "last_activity": "2025-08-02T12:34:56.000Z",
+    }
+    seeds_card = {
+        "title": "Buy seeds",
+        "cover_image": None,
+        "labels": [],
+        "start": None,
+        "due": None,
+        "last_activity": None,
+    }
+    assert goals_to_do.attributes["cards"] == [garden_card, seeds_card]
+    assert goals_done.attributes["cards"] == []
+    assert ideas_planned.attributes["cards"][0]["cover_image"] == (
+        "https://example.com/planter.png"
+    )
+
     assert ideas_planned.attributes["friendly_name"] == "Ideas Planned"
     assert goals_to_do.attributes["friendly_name"] == "Goals To Do"
     assert goals_done.attributes["friendly_name"] == "Goals Done"
@@ -52,9 +79,16 @@ async def test_sensor_setup_entry(
         assert entity.attributes["state_class"] == SensorStateClass.MEASUREMENT
         assert entity.attributes["unit_of_measurement"] == "Cards"
 
+    goals, ideas, empty = load_boards()
+    goals["cards"][1]["idList"] = goals["lists"][1]["id"]
+    goals["cards"][0]["due"] = "2025-08-12T17:00:00.000Z"
     with patch(
         "custom_components.trello.TrelloClient.fetch_json",
-        return_value=mock_fetch_json(path="update_batch_with_error.json"),
+        side_effect=[
+            goals,
+            ResourceUnavailable(f"/boards/{ideas['id']}", Mock(status_code=404)),
+            empty,
+        ],
     ):
         future = dt_util.utcnow() + timedelta(seconds=60)
         async_fire_time_changed(hass, future)
@@ -67,3 +101,8 @@ async def test_sensor_setup_entry(
     assert ideas_planned.state == "unavailable"
     assert goals_to_do.state == "1"
     assert goals_done.state == "1"
+    assert "cards" not in ideas_planned.attributes
+    assert goals_to_do.attributes["cards"] == [
+        {**garden_card, "due": "2025-08-12T17:00:00.000Z"}
+    ]
+    assert goals_done.attributes["cards"] == [seeds_card]

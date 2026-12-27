@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import logging
-from typing import Final
+from typing import Final, TypedDict
 
 DOMAIN: Final = "trello"
 
@@ -12,6 +12,24 @@ LOGGER = logging.getLogger(__package__)
 CONF_USER_ID = "user_id"
 CONF_USER_EMAIL = "user_email"
 CONF_BOARD_IDS = "board_ids"
+
+
+class CardLabel(TypedDict):
+    """A label assigned to a Trello card."""
+
+    name: str
+    color: str | None
+
+
+class Card(TypedDict):
+    """Card details exposed as sensor attributes."""
+
+    title: str
+    cover_image: str | None
+    labels: list[CardLabel]
+    start: str | None
+    due: str | None
+    last_activity: str | None
 
 
 @dataclass
@@ -29,4 +47,4 @@ class List:
 
     id: str
     name: str
-    card_count: int
+    cards: list[Card]
